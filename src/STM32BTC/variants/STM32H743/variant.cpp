@@ -159,6 +159,20 @@ extern "C" {
 extern uint32_t _szero_nocache;
 extern uint32_t _ezero_nocache;
 
+// PLL input dividers and multipliers. Both cases give the same VCO frequencies,
+// so every output clock is the same whichever HSE source is fitted.
+#if HSE_VALUE == 25000000
+static constexpr uint32_t Pll1M = 5, Pll1N = 96;    // 5MHz * 96 = 480MHz
+static constexpr uint32_t Pll2M = 5, Pll2N = 80;    // 5MHz * 80 = 400MHz
+static constexpr uint32_t Pll3M = 25;               // 1MHz
+#elif HSE_VALUE == 8000000
+static constexpr uint32_t Pll1M = 2, Pll1N = 120;   // 4MHz * 120 = 480MHz
+static constexpr uint32_t Pll2M = 2, Pll2N = 100;   // 4MHz * 100 = 400MHz
+static constexpr uint32_t Pll3M = 8;                // 1MHz
+#else
+#error "No PLL settings for this HSE_VALUE"
+#endif
+
 void SystemClockStartupInit() {
   // Confirm is called only once time to avoid hang up caused by repeated calls in USB wakeup interrupt
   static bool first_call = true;
@@ -204,12 +218,17 @@ void SystemClockStartupInit() {
   */
   /* PLL1 pclk is sysclk 480 Mhz */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+#ifdef HSE_BYPASS_CLOCK
+  // External clock signal instead of a crystal, e.g. the ST-LINK MCO on a Nucleo board
+  RCC_OscInitStruct.HSEState = RCC_HSE_BYPASS;
+#else
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+#endif
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   // 480 Mhz
-  RCC_OscInitStruct.PLL.PLLM = 5; // M div 5
-  RCC_OscInitStruct.PLL.PLLN = 96; // N mul 96
+  RCC_OscInitStruct.PLL.PLLM = Pll1M;
+  RCC_OscInitStruct.PLL.PLLN = Pll1N;
   RCC_OscInitStruct.PLL.PLLP = 1; // P div 1
   RCC_OscInitStruct.PLL.PLLQ = 10; // Q div 10 - CANFD 48 Mhz
   RCC_OscInitStruct.PLL.PLLR = 10; // R unused
@@ -248,8 +267,8 @@ void SystemClockStartupInit() {
                                              | RCC_PERIPHCLK_SPI123
                                              | RCC_PERIPHCLK_SPI45 | RCC_PERIPHCLK_SPI6
                                              | RCC_PERIPHCLK_FDCAN;
-  PeriphClkInitStruct.PLL2.PLL2M = 5;  // M DIV 5 vco 25 / 5 = 5MHz
-  PeriphClkInitStruct.PLL2.PLL2N = 80; // N MUL 80 = 400
+  PeriphClkInitStruct.PLL2.PLL2M = Pll2M;
+  PeriphClkInitStruct.PLL2.PLL2N = Pll2N;
   PeriphClkInitStruct.PLL2.PLL2P = 4;  // P div 4 = 100
   PeriphClkInitStruct.PLL2.PLL2Q = 4;  // Q div 4 = 100
   PeriphClkInitStruct.PLL2.PLL2R = 2;  // R div 2 = 200
@@ -262,7 +281,7 @@ void SystemClockStartupInit() {
   // note ideally we would run at 128MHz allowing exact matches but for some reason using 4MHz
   // when phase stepping causes some tmc5160 to return invalid read results. For now we optimise
   // things to run at 3.75MHz instead. Hence we run the spi device at 120MHz
-  PeriphClkInitStruct.PLL3.PLL3M = 25; // M DIV 15 vco 25 / 25 ~ 1 Mhz
+  PeriphClkInitStruct.PLL3.PLL3M = Pll3M; // 1MHz
   PeriphClkInitStruct.PLL3.PLL3N = 240; // N MUL 240
   PeriphClkInitStruct.PLL3.PLL3P = 2;  // P div 2
   PeriphClkInitStruct.PLL3.PLL3Q = 2;  // Q div 2

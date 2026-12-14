@@ -7,7 +7,10 @@
 // This must be a literal with a value less than or equal to to MAX_ANALOG_INPUTS
 #define NUM_ANALOG_INPUTS       24
 
+// Boards with a different HSE source set HSE_VALUE on the compiler command line
+#ifndef HSE_VALUE
 #define HSE_VALUE 25000000
+#endif
 
 #define SWDIO_PIN PA_13
 #define SWCLK_PIN PA_14
