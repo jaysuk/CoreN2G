@@ -405,7 +405,7 @@ WEAK const PinMap PinMap_CAN_TD[] = {
 
 //*** ETHERNET ***
 
-#if defined(HAL_ETH_MODULE_ENABLED) && !defined(TG_ETHERNET)	// Ethernet builds set up the RMII pins in the driver
+#if defined(HAL_ETH_MODULE_ENABLED) && !defined(TG_ETHERNET) && !defined(TG_ETHERCAT)	// Ethernet and EtherCAT builds set up the RMII pins in the driver
 #error "Ethernet port isn't available on this board. Driver should be disabled."
 #if 0
 WEAK const PinMap PinMap_Ethernet[] = {
